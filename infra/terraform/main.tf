@@ -8,6 +8,12 @@ resource "random_password" "db" {
   special = false
 }
 
+# El ambiente de staging usa su propia base de datos y su propia clave.
+resource "random_password" "db_staging" {
+  length  = 24
+  special = false
+}
+
 resource "random_string" "dns" {
   length  = 5
   upper   = false
@@ -51,6 +57,18 @@ resource "azurerm_network_security_group" "nsg" {
     protocol                   = "Tcp"
     source_port_range          = "*"
     destination_port_range     = "80"
+    source_address_prefix      = "*"
+    destination_address_prefix = "*"
+  }
+
+  security_rule {
+    name                       = "Allow-HTTP-Staging"
+    priority                   = 105
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "8080"
     source_address_prefix      = "*"
     destination_address_prefix = "*"
   }
@@ -130,9 +148,10 @@ resource "azurerm_linux_virtual_machine" "vm" {
 
   # cloud-init instala Docker y deja la aplicación lista: el host NO se configura a mano.
   custom_data = base64encode(templatefile("${path.module}/cloud-init.yaml.tftpl", {
-    admin_username = var.admin_username
-    compose_b64    = filebase64("${path.module}/../../docker-compose.yml")
-    image          = var.image
-    db_password    = random_password.db.result
+    admin_username      = var.admin_username
+    compose_b64         = filebase64("${path.module}/../../docker-compose.yml")
+    image               = var.image
+    db_password         = random_password.db.result
+    db_password_staging = random_password.db_staging.result
   }))
 }

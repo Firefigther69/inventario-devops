@@ -24,7 +24,7 @@ Caso de estudio: **Sistema de gestión de inventario** para un comercio de distr
 
 | Aspecto | Requerimiento | Cómo se satisface |
 |---|---|---|
-| Lenguaje / runtime | Node.js 20 LTS, Express 4 | Imagen base `node:20-alpine` (Dockerfile multi-stage) |
+| Lenguaje / runtime | Node.js 22 LTS, Express 4 | Imagen base `node:22-alpine` (Dockerfile multi-stage) |
 | Servicios | 1) `app` (API + web) 2) `db` (PostgreSQL) | `docker-compose.yml` con dos servicios |
 | Base de datos | PostgreSQL 16 | Imagen oficial `postgres:16-alpine` |
 | Dependencias | express, helmet, pg (producción); jest, supertest, eslint (desarrollo) | `package.json` + `package-lock.json`; la imagen instala solo producción (`npm ci --omit=dev`) |

@@ -32,9 +32,10 @@ ejecutan y la protección de `main` bloquea el merge.
 | # | Job | Pasos | Condición de falla |
 |---|---|---|---|
 | 5 | Promover imagen | Verifica que el tag esté en `main`; retaguea `sha-xxxxxxx` → `vX.Y.Z` y `latest` sin reconstruir | Tag fuera de `main`; el commit no tiene imagen validada por CI |
-| 6 | Desplegar (ambiente `production`) | **Aprobación manual**, `scp` del compose, `ssh`: login GHCR, actualiza `.env`, `compose pull/up`, limpieza | Error SSH, pull o arranque |
-| 7 | Verificar | Consulta `APP_URL/health` hasta obtener la versión esperada (150 s) | Versión no responde → **rollback automático** a la imagen anterior |
-| 8 | Release | `gh release create` con notas generadas | — |
+| 6 | Desplegar y verificar en `staging` (:8080) | `scp` del compose, `compose pull/up` con proyecto propio, consulta `/health` | Staging no responde con la versión esperada; producción no se ejecuta |
+| 7 | Desplegar (ambiente `production`) | **Aprobación manual**, `scp` del compose, `ssh`: login GHCR, actualiza `.env`, `compose pull/up`, limpieza | Error SSH, pull o arranque |
+| 8 | Verificar | Consulta `APP_URL/health` hasta obtener la versión esperada (150 s) | Versión no responde → **rollback automático** a la imagen anterior |
+| 9 | Release | `gh release create` con notas generadas | — |
 
 **Principio "build once, deploy many":** la imagen que se despliega es exactamente la misma que pasó el CI
 (mismo digest), solo cambia la etiqueta.

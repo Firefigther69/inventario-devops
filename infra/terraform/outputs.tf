@@ -13,6 +13,11 @@ output "app_url" {
   value       = "http://${azurerm_public_ip.pip.fqdn}"
 }
 
+output "staging_url" {
+  description = "URL del ambiente de staging"
+  value       = "http://${azurerm_public_ip.pip.fqdn}:8080"
+}
+
 output "ssh_command" {
   description = "Comando para conectarse a la VM"
   value       = "ssh ${var.admin_username}@${azurerm_public_ip.pip.ip_address}"

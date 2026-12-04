@@ -9,7 +9,7 @@ El ambiente **no se configura manualmente en el portal**: todo se declara en `in
 | `azurerm_resource_group.rg` | `rg-inventario-prod` | Contenedor lógico de todo el ambiente |
 | `azurerm_virtual_network.vnet` | `vnet-inventario-prod` (10.20.0.0/16) | Red privada |
 | `azurerm_subnet.app` | `snet-app` (10.20.1.0/24) | Subred de la VM |
-| `azurerm_network_security_group.nsg` | `nsg-inventario-prod` | Firewall: 80 (HTTP) y 22 (SSH solo con clave) |
+| `azurerm_network_security_group.nsg` | `nsg-inventario-prod` | Firewall: 80 (producción), 8080 (staging) y 22 (SSH solo con clave) |
 | `azurerm_public_ip.pip` | `pip-inventario-prod` | IP estática + DNS `inventario-xxxxx.<region>.cloudapp.azure.com` |
 | `azurerm_network_interface.nic` | `nic-inventario-prod` | Interfaz de red |
 | `azurerm_linux_virtual_machine.vm` | `vm-inventario-prod` | Ubuntu 24.04, Standard_B1s, host de contenedores |
@@ -39,7 +39,7 @@ terraform apply tfplan 2>&1 | tee apply.log  # evidencia de la ejecución
 terraform output
 ```
 
-Salidas: `public_ip`, `app_url`, `ssh_command`, `resource_group`.
+Salidas: `public_ip`, `app_url`, `staging_url`, `ssh_command`, `resource_group`.
 Si la región es rechazada por la política de la suscripción (`RequestDisallowedByAzure`), cambiar `location`
 (por ejemplo `brazilsouth` o `eastus2`).
 
@@ -54,7 +54,7 @@ En GitHub → *Settings → Secrets and variables → Actions*:
 | Secret | `VM_SSH_KEY` | contenido de `~/.ssh/inventario_deploy` (clave **privada**) |
 | Variable | `APP_URL` | `terraform output -raw app_url` |
 
-En *Settings → Environments* crear `production` con **Required reviewers** (aprobación del despliegue).
+En *Settings → Environments* crear `staging` (sin reglas) y `production` con **Required reviewers** (aprobación del despliegue).
 
 > Primer despliegue: el paquete GHCR se crea con el primer push a `main`. Luego `git tag v1.0.0 && git push origin v1.0.0`.
 

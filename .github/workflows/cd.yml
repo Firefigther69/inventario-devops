@@ -1,8 +1,8 @@
 # Pipeline de Entrega Continua
 # Disparador: creación de un tag de versión semántica (v1.0.0, v1.1.0, ...) sobre un commit de main.
-# Flujo:  promoción de imagen (sha-xxxxxxx -> vX.Y.Z / latest)  ->  aprobación del ambiente
-#         "production"  ->  despliegue en la VM de Azure  ->  verificación  ->  rollback si falla
-#         ->  GitHub Release.
+# Flujo:  promoción de imagen (sha-xxxxxxx -> vX.Y.Z / latest)  ->  despliegue y verificación
+#         en "staging" (puerto 8080)  ->  aprobación del ambiente "production"  ->  despliegue
+#         en producción (puerto 80)  ->  verificación  ->  rollback si falla  ->  GitHub Release.
 # Credenciales: solo secretos de GitHub (VM_HOST, VM_USER, VM_SSH_KEY) y GITHUB_TOKEN.
 name: CD
 
@@ -74,10 +74,72 @@ jobs:
           docker buildx imagetools create -t "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}" -t "${{ steps.meta.outputs.image }}:latest" "$SRC"
           echo "Promovida $SRC -> ${{ steps.meta.outputs.version }}, latest" >> "$GITHUB_STEP_SUMMARY"
 
-  # ---------- Etapa 2: despliegue al ambiente Cloud (requiere aprobación) ----------
+  # ---------- Etapa 2: despliegue a staging (automático) ----------
+  staging:
+    name: Desplegar en staging
+    needs: promote
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    environment:
+      name: staging
+      url: ${{ vars.APP_URL }}:8080
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.version || github.ref }}
+
+      - name: Copiar definición de servicios a la VM
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USER }}
+          key: ${{ secrets.VM_SSH_KEY }}
+          source: docker-compose.yml
+          target: /opt/inventario-staging
+
+      - name: Desplegar versión en staging
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          IMAGE: ${{ needs.promote.outputs.image }}
+          VERSION: ${{ needs.promote.outputs.version }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USER }}
+          key: ${{ secrets.VM_SSH_KEY }}
+          envs: IMAGE,VERSION,GHCR_USER,GHCR_TOKEN
+          script: |
+            set -e
+            cd /opt/inventario-staging
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            sed -i "s#^IMAGE=.*#IMAGE=${IMAGE}:${VERSION}#" .env
+            sed -i "s#^APP_VERSION=.*#APP_VERSION=${VERSION}#" .env
+            docker compose -p inventario-staging pull app
+            docker compose -p inventario-staging up -d --no-build --remove-orphans
+            docker logout ghcr.io
+            docker compose -p inventario-staging ps
+
+      - name: Verificar staging (health check + versión)
+        run: |
+          for i in $(seq 1 30); do
+            BODY="$(curl -fsS "${{ vars.APP_URL }}:8080/health" || true)"
+            echo "$BODY"
+            if echo "$BODY" | grep -q "\"version\":\"${{ needs.promote.outputs.version }}\""; then
+              echo "Versión ${{ needs.promote.outputs.version }} en staging" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Staging no respondió con la versión esperada; no se promueve a producción"
+          exit 1
+
+  # ---------- Etapa 3: despliegue a producción (requiere aprobación) ----------
   deploy:
     name: Desplegar en Azure (production)
-    needs: promote
+    needs: [promote, staging]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -87,6 +149,8 @@ jobs:
       url: ${{ vars.APP_URL }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.version || github.ref }}
 
       - name: Copiar definición de servicios a la VM
         uses: appleboy/scp-action@v0.1.7
@@ -109,8 +173,8 @@ jobs:
           username: ${{ secrets.VM_USER }}
           key: ${{ secrets.VM_SSH_KEY }}
           envs: IMAGE,VERSION,GHCR_USER,GHCR_TOKEN
-          script_stop: true
           script: |
+            set -e
             cd /opt/inventario
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             # Guardar la versión actual para un posible rollback
@@ -153,7 +217,7 @@ jobs:
             docker compose up -d --no-build
             echo "Rollback a ${PREV}"
 
-  # ---------- Etapa 3: publicación de la versión ----------
+  # ---------- Etapa 4: publicación de la versión ----------
   release:
     name: Publicar GitHub Release
     needs: [promote, deploy]
