@@ -17,8 +17,8 @@ main ─────●──────────●────────
 | `infra/<tema>` | Terraform / ambiente Cloud | `infra/nsg-reglas` |
 | `docs/<tema>` | Documentación | `docs/aprovisionamiento` |
 
-**Por qué GitHub Flow y no GitFlow:** el proyecto tiene un único ambiente productivo y libera versiones frecuentes
-mediante tags; GitFlow agrega ramas `develop` y `release` que no aportan valor a este tamaño de equipo y retrasan la
+**Por qué GitHub Flow y no GitFlow:** las versiones se promueven de staging a producción desde un mismo tag, sin
+necesitar ramas por ambiente; GitFlow agrega ramas `develop` y `release` que no aportan valor a este tamaño de equipo y retrasan la
 integración continua.
 
 ## Ciclo de un cambio

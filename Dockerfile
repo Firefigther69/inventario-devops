@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1
 # ---------- Etapa 1: dependencias de producción ----------
-FROM node:20-alpine AS deps
+FROM node:22-alpine AS deps
 WORKDIR /app
 COPY app/package.json app/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 # ---------- Etapa 2: imagen final mínima ----------
-FROM node:20-alpine AS runtime
+FROM node:22-alpine AS runtime
 ARG APP_VERSION=dev
 LABEL org.opencontainers.image.title="inventario-api" \
       org.opencontainers.image.description="Sistema de gestión de inventario" \

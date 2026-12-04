@@ -22,12 +22,12 @@ Desarrollador ──PR──▶ GitHub (main protegida) ──▶ GitHub Actions
                                                     │  CI: lint · audit · tests · terraform validate · trivy · build
                                                     ▼
                                          GHCR (ghcr.io/<owner>/inventario-devops)
-                                                    │  CD: tag vX.Y.Z → promoción → aprobación → SSH
+                                                    │  CD: tag vX.Y.Z → promoción → staging → aprobación → producción
                                                     ▼
                   Azure (rg-inventario-prod, aprovisionado con Terraform)
                   └─ VNet 10.20.0.0/16 · NSG (80, 22) · IP pública + DNS
                      └─ VM Ubuntu 24.04 (cloud-init: Docker + Compose)
-                        ├─ contenedor app  (Node.js 20, puerto 80→3000)
+                        ├─ contenedor app  (Node.js 22, puerto 80→3000; staging en 8080)
                         └─ contenedor db   (PostgreSQL 16, volumen pgdata, red interna)
 ```
 

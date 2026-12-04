@@ -1,6 +1,7 @@
 # Orquestación de servicios: aplicación + base de datos PostgreSQL.
 # Desarrollo local:   docker compose up -d --build
-# Producción (VM):    IMAGE=ghcr.io/<owner>/<repo>:v1.0.0 docker compose up -d
+# Producción (VM):    /opt/inventario          -> puerto 80
+# Staging (VM):       /opt/inventario-staging  -> puerto 8080, docker compose -p inventario-staging
 # Las credenciales se leen desde el archivo .env (no versionado). Ver .env.example.
 name: inventario
 
@@ -17,6 +18,7 @@ services:
     environment:
       NODE_ENV: ${NODE_ENV:-production}
       APP_VERSION: ${APP_VERSION:-local}
+      APP_ENV: ${APP_ENV:-development}
       PORT: 3000
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-inventario}
     depends_on:

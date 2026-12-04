@@ -23,10 +23,11 @@ digraph pipeline {
   subgraph cluster_cd {
     label="CD  (.github/workflows/cd.yml)"; style="rounded"; color="#c8102e"; fontcolor="#c8102e";
     promote [label="6. Promover imagen\nsha-xxxxxxx → vX.Y.Z\n+ latest"];
-    approve [label="7. Aprobación\nambiente production", shape=diamond, fillcolor="#fff3cd"];
-    deploy  [label="8. Desplegar en VM Azure\nSSH · compose pull/up"];
-    verify  [label="9. Verificar\n/health = vX.Y.Z"];
-    release [label="10. GitHub Release\nnotas automáticas", fillcolor="#e8f5e9"];
+    stg [label="7. Desplegar en staging\npuerto 8080 · verificar"];
+    approve [label="8. Aprobación\nambiente production", shape=diamond, fillcolor="#fff3cd"];
+    deploy  [label="9. Desplegar producción Azure\nSSH · compose pull/up"];
+    verify  [label="10. Verificar\n/health = vX.Y.Z"];
+    release [label="11. GitHub Release\nnotas automáticas", fillcolor="#e8f5e9"];
     rollback [label="Rollback automático\na versión anterior", fillcolor="#fde2e4"];
   }
 
@@ -38,7 +39,9 @@ digraph pipeline {
   build -> pushimg [label="push a main"];
   tag -> promote;
   pushimg -> promote [style=dotted, label="imagen validada"];
-  promote -> approve;
+  promote -> stg;
+  stg -> approve [label="OK"];
+  stg -> fail [style=dashed, color="#c8102e", label="staging no responde"];
   approve -> deploy [label="aprobado"];
   deploy -> verify;
   verify -> release [label="OK"];

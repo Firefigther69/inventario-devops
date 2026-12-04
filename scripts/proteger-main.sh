@@ -2,15 +2,15 @@
 # Configura la protección de la rama main mediante la API de GitHub (configuración como código).
 # Requisitos: GitHub CLI autenticado (gh auth login) con permisos de administración del repositorio.
 # Uso: ./scripts/proteger-main.sh OWNER/REPO
-# Proyecto individual: se exige PR y checks del CI; GitHub no permite aprobar un PR propio,
-# por eso las aprobaciones requeridas son 0 (subir a 1 si se incorporan más integrantes).
+# Proyecto individual: GitHub no permite aprobar un PR propio, por eso por defecto no exige aprobaciones.
+# Si se incorpora otro integrante:  APROBACIONES=1 ./scripts/proteger-main.sh OWNER/REPO
 set -euo pipefail
 
 REPO="${1:?Uso: $0 OWNER/REPO}"
 
 gh api --method PUT "repos/${REPO}/branches/main/protection" \
   -H "Accept: application/vnd.github+json" \
-  --input - <<'JSON'
+  --input - <<JSON
 {
   "required_status_checks": {
     "strict": true,
@@ -24,7 +24,7 @@ gh api --method PUT "repos/${REPO}/branches/main/protection" \
   },
   "enforce_admins": true,
   "required_pull_request_reviews": {
-    "required_approving_review_count": 0,
+    "required_approving_review_count": ${APROBACIONES:-0},
     "dismiss_stale_reviews": true,
     "require_code_owner_reviews": false
   },
