@@ -52,6 +52,8 @@
         boton(acc, 'Eliminar', function () { eliminar(p.id); });
         filas.appendChild(tr);
       });
+      var total = items.reduce(function (s, p) { return s + p.stock * p.precio; }, 0);
+      document.getElementById('total').textContent = 'Valor total del inventario: ' + clp.format(total);
     });
   }
 
