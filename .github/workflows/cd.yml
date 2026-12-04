@@ -231,6 +231,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # Si el tag se creó desde la interfaz web, la Release ya existe: no se duplica.
+          if gh release view "${{ needs.promote.outputs.version }}" > /dev/null 2>&1; then
+            echo "La Release ${{ needs.promote.outputs.version }} ya existe"
+            exit 0
+          fi
           gh release create "${{ needs.promote.outputs.version }}" \
             --title "Inventario ${{ needs.promote.outputs.version }}" \
             --generate-notes \
